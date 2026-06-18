@@ -1,4 +1,4 @@
-import { OPERATION_LIST } from '@/utils/operations';
+import { OPERATION_HANDLER_LIST } from '@/utils/operationHandlers';
 import { OperationCard } from './OperationCard';
 import { Layers } from 'lucide-react';
 
@@ -15,7 +15,7 @@ export const OperationPanel = () => {
 
       <div className="flex-1 overflow-y-auto p-4">
         <div className="grid gap-3 grid-cols-1">
-          {OPERATION_LIST.map((config, index) => (
+          {OPERATION_HANDLER_LIST.map((config, index) => (
             <div
               key={config.type}
               className="animate-in fade-in slide-in-from-left-4 duration-500"

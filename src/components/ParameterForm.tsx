@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Settings, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { OPERATIONS } from '@/utils/operations';
+import { OPERATION_HANDLERS } from '@/utils/operationHandlers';
 import type { ParamField } from '@/types';
 import { cn } from '@/utils/cn';
 
@@ -15,7 +15,7 @@ export const ParameterForm = () => {
     return operations.find((op) => op.id === selectedOperationId);
   }, [operations, selectedOperationId]);
 
-  const config = selectedOperation ? OPERATIONS[selectedOperation.type] : null;
+  const config = selectedOperation ? OPERATION_HANDLERS[selectedOperation.type] : null;
 
   if (!selectedOperation || !config) {
     return (

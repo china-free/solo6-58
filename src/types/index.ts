@@ -44,6 +44,18 @@ export interface OperationConfig {
   paramFields: ParamField[];
 }
 
+export type CommandBuilder = (params: OperationParams, escapeFn?: (s: string) => string) => string;
+
+export type CanvasHandler = (canvas: HTMLCanvasElement, params: OperationParams) => void | Promise<void>;
+
+export type OutputFormatGetter = (params: OperationParams) => string | null;
+
+export interface OperationHandler extends OperationConfig {
+  buildCommand: CommandBuilder;
+  applyCanvas?: CanvasHandler;
+  getOutputFormat?: OutputFormatGetter;
+}
+
 export type CommandType = 'convert' | 'magick';
 
 export type ExportFormat = 'bat' | 'sh';

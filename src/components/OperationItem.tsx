@@ -4,7 +4,7 @@ import { CSS } from '@dnd-kit/utilities';
 import * as Icons from 'lucide-react';
 import type { OperationStep } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
-import { OPERATIONS } from '@/utils/operations';
+import { OPERATION_HANDLERS } from '@/utils/operationHandlers';
 import { cn } from '@/utils/cn';
 import { buildCommandPart } from '@/utils/commandBuilders';
 
@@ -19,7 +19,7 @@ export const OperationItem = ({ operation }: OperationItemProps) => {
   const updateOperation = useAppStore((state) => state.updateOperation);
   const selectedOperationId = useAppStore((state) => state.selectedOperationId);
 
-  const config = OPERATIONS[operation.type];
+  const config = OPERATION_HANDLERS[operation.type];
   const IconComponent = Icons[config?.icon as keyof typeof Icons] as React.ElementType;
   const isSelected = selectedOperationId === operation.id;
 

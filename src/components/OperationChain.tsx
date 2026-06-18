@@ -4,7 +4,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSo
 import { ListOrdered, Plus } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { OperationItem } from './OperationItem';
-import { OPERATION_LIST } from '@/utils/operations';
+import { OPERATION_HANDLER_LIST } from '@/utils/operationHandlers';
 import type { OperationType } from '@/types';
 
 export const OperationChain = () => {
@@ -58,7 +58,7 @@ export const OperationChain = () => {
         {operations.length === 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="text-xs text-purple-300/70">快速添加:</span>
-            {OPERATION_LIST.slice(0, 5).map((config) => (
+            {OPERATION_HANDLER_LIST.slice(0, 5).map((config) => (
               <button
                 key={config.type}
                 onClick={() => handleQuickAdd(config.type as OperationType)}

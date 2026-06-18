@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AppState, AppActions, OperationStep, OperationType, CommandType, OperationParams } from '@/types';
-import { OPERATIONS } from '@/utils/operations';
+import { OPERATION_HANDLERS } from '@/utils/operationHandlers';
 
 const generateId = (): string => {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -21,7 +21,7 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
   ...initialState,
 
   addOperation: (type: OperationType) => {
-    const config = OPERATIONS[type];
+    const config = OPERATION_HANDLERS[type];
     if (!config) return;
 
     const operations = get().operations;
