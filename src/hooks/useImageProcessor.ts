@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { applyEffectsToCanvas, loadImage } from '@/utils/imageEffects';
 
@@ -8,6 +8,7 @@ export const useImageProcessor = () => {
   const setProcessedImage = useAppStore((state) => state.setProcessedImage);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const debounceRef = useRef<number | null>(null);
 
   const processImage = useCallback(async () => {
     if (!originalImage) {
@@ -19,9 +20,8 @@ export const useImageProcessor = () => {
     setError(null);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
       const img = await loadImage(originalImage);
-      const result = applyEffectsToCanvas(img, operations);
+      const result = await applyEffectsToCanvas(img, operations);
 
       if (result) {
         setProcessedImage(result);
@@ -36,7 +36,18 @@ export const useImageProcessor = () => {
   }, [originalImage, operations, setProcessedImage]);
 
   useEffect(() => {
-    processImage();
+    if (debounceRef.current) {
+      window.clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = window.setTimeout(() => {
+      processImage();
+    }, 150);
+
+    return () => {
+      if (debounceRef.current) {
+        window.clearTimeout(debounceRef.current);
+      }
+    };
   }, [processImage]);
 
   const handleFileUpload = useCallback(

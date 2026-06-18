@@ -58,12 +58,11 @@ const commandBuilders: Record<OperationType, CommandBuilder> = {
   },
 
   format: (params) => {
-    const { format, quality } = params;
+    const { quality } = params;
     const parts: string[] = [];
     if (quality !== undefined && quality !== null) {
       parts.push(`-quality ${quality}`);
     }
-    parts.push(`-format ${format}`);
     return parts.join(' ');
   },
 
@@ -97,20 +96,22 @@ const commandBuilders: Record<OperationType, CommandBuilder> = {
     const { watermarkFile, opacity, scale, gravity, x, y } = params;
     const parts: string[] = [];
 
-    parts.push(`\\( "${watermarkFile}"`);
+    parts.push(`( ${escapeShellArg(watermarkFile)}`);
     if (scale !== undefined && scale !== 100) {
       parts.push(`-resize ${scale}%`);
     }
     if (opacity !== undefined) {
-      parts.push(`-alpha on -channel A -evaluate multiply ${opacity / 100} +channel`);
+      const dissolve = opacity;
+      parts.push(`-channel A -evaluate multiply ${opacity / 100} +channel -evaluate set ${dissolve}%`);
     }
-    parts.push(`\\)`);
+    parts.push(`-background none -rotate 0`);
+    parts.push(`)`);
 
     if (gravity) {
       parts.push(`-gravity ${gravity}`);
     }
     parts.push(`-geometry +${x}+${y}`);
-    parts.push(`-composite`);
+    parts.push(`-compose over -composite`);
 
     return parts.join(' ');
   },
@@ -144,24 +145,48 @@ const commandBuilders: Record<OperationType, CommandBuilder> = {
   },
 
   sharpen: (params) => {
-    const { radius, sigma, amount, threshold } = params;
-    const parts: string[] = [];
-
-    parts.push(`-unsharp ${radius}x${sigma}`);
+    const { radius = 2, sigma = 1, amount = 100, threshold = 0 } = params;
+    let arg = `${radius}x${sigma}`;
     if (amount !== undefined && amount !== 100) {
-      parts.push(`+${amount / 100}`);
+      arg += `+${(amount / 100).toFixed(2).replace(/\.?0+$/, '')}`;
     }
     if (threshold !== undefined && threshold !== 0) {
-      parts.push(`/${threshold}`);
+      arg += `+${threshold}`;
     }
-
-    return parts.join('');
+    return `-unsharp ${arg}`;
   },
 };
 
 export const buildCommandPart = (type: OperationType, params: OperationParams): string => {
   const builder = commandBuilders[type];
   return builder ? builder(params) : '';
+};
+
+const getEnabledOpsSorted = (operations: OperationStep[]): OperationStep[] => {
+  return operations
+    .filter((op) => op.enabled)
+    .sort((a, b) => a.order - b.order);
+};
+
+const getFormatPrefix = (operations: OperationStep[]): string | null => {
+  const sorted = getEnabledOpsSorted(operations);
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    if (sorted[i].type === 'format') {
+      const fmt = sorted[i].params.format;
+      if (fmt) return fmt.toLowerCase();
+    }
+  }
+  return null;
+};
+
+const buildOutputArg = (outputFile: string, formatPrefix: string | null): string => {
+  let out = outputFile;
+  if (formatPrefix) {
+    const dot = outputFile.lastIndexOf('.');
+    const baseName = dot >= 0 ? outputFile.substring(0, dot) : outputFile;
+    out = `${formatPrefix}:${baseName}.${formatPrefix}`;
+  }
+  return escapeShellArg(out);
 };
 
 export const generateCommand = (
@@ -173,9 +198,8 @@ export const generateCommand = (
   const commandParts: string[] = [commandType];
   commandParts.push(escapeShellArg(inputFile));
 
-  const enabledOps = operations
-    .filter((op) => op.enabled)
-    .sort((a, b) => a.order - b.order);
+  const enabledOps = getEnabledOpsSorted(operations);
+  const formatPrefix = getFormatPrefix(operations);
 
   enabledOps.forEach((op) => {
     const part = buildCommandPart(op.type, op.params);
@@ -184,7 +208,7 @@ export const generateCommand = (
     }
   });
 
-  commandParts.push(escapeShellArg(outputFile));
+  commandParts.push(buildOutputArg(outputFile, formatPrefix));
   return commandParts.join(' ');
 };
 
@@ -198,21 +222,29 @@ export const generateCommandWithLineBreaks = (
   const lineBreak = isWindows ? '^' : '\\';
   const lines: string[] = [];
 
-  lines.push(`${commandType} \\`);
+  lines.push(`${commandType} ${lineBreak}`);
   lines.push(`  ${escapeShellArg(inputFile)} ${lineBreak}`);
 
-  const enabledOps = operations
-    .filter((op) => op.enabled)
-    .sort((a, b) => a.order - b.order);
+  const enabledOps = getEnabledOpsSorted(operations);
+  const formatPrefix = getFormatPrefix(operations);
+  const meaningfulParts: string[] = [];
 
-  enabledOps.forEach((op, index) => {
+  enabledOps.forEach((op) => {
     const part = buildCommandPart(op.type, op.params);
     if (part) {
-      const isLast = index === enabledOps.length - 1;
-      lines.push(`  ${part}${isLast ? '' : ` ${lineBreak}`}`);
+      meaningfulParts.push(part);
     }
   });
 
-  lines.push(`  ${escapeShellArg(outputFile)}`);
+  meaningfulParts.forEach((part, index) => {
+    const isLast = index === meaningfulParts.length - 1;
+    if (!isLast) {
+      lines.push(`  ${part} ${lineBreak}`);
+    } else {
+      lines.push(`  ${part} ${lineBreak}`);
+    }
+  });
+
+  lines.push(`  ${buildOutputArg(outputFile, formatPrefix)}`);
   return lines.join('\n');
 };
